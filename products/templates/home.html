@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Product Catalog</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f5f5f5; padding: 20px; }
+        .container { max-width: 900px; margin: 0 auto; }
+        h1 { color: #333; margin-bottom: 20px; }
+        
+        .filters { 
+            background: white; 
+            padding: 15px; 
+            border-radius: 8px; 
+            margin-bottom: 20px; 
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        select { 
+            padding: 8px 12px; 
+            border: 1px solid #ddd; 
+            border-radius: 4px; 
+            font-size: 14px;
+            min-width: 150px;
+        }
+        
+        .stats {
+            color: #666;
+            font-size: 14px;
+            margin-left: auto;
+        }
+        
+        .products-container {
+            min-height: 400px;
+        }
+        
+        .product { 
+            background: white; 
+            padding: 15px; 
+            margin: 10px 0; 
+            border-radius: 8px; 
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            transition: transform 0.2s;
+        }
+        .product:hover {
+            transform: translateX(5px);
+        }
+        .product strong { 
+            font-size: 16px; 
+            color: #333; 
+        }
+        .product .details { 
+            margin-top: 8px; 
+            color: #666; 
+            font-size: 14px; 
+        }
+        .badge { 
+            display: inline-block; 
+            background: #e9ecef; 
+            padding: 2px 10px; 
+            border-radius: 12px; 
+            font-size: 12px;
+            margin-left: 10px;
+        }
+        .price {
+            color: #28a745;
+            font-weight: bold;
+        }
+        
+        .pagination { 
+            margin: 20px 0; 
+            text-align: center;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        .pagination button { 
+            padding: 10px 25px; 
+            border: none; 
+            border-radius: 4px; 
+            cursor: pointer; 
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+        .pagination button:not(:disabled) {
+            background: #007bff;
+            color: white;
+        }
+        .pagination button:hover:not(:disabled) {
+            background: #0056b3;
+        }
+        .pagination button:disabled { 
+            opacity: 0.5; 
+            cursor: not-allowed; 
+        }
+        
+        .page-info {
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .loading { 
+            text-align: center; 
+            color: #666; 
+            padding: 20px; 
+            display: none; 
+        }
+        
+        .error {
+            color: red;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .page-numbers {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+        }
+        
+        .page-numbers button {
+            padding: 8px 12px;
+            min-width: 40px;
+        }
+        
+        .page-numbers .active {
+            background: #28a745;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🛍️ Product Catalog</h1>
+        
+        <div class="filters">
+            <label><strong>Category:</strong></label>
+            <select id="categoryFilter" onchange="loadProducts(1)">
+                <option value="">All Categories</option>
+                <option value="Electronics">Electronics</option>
+                <option value="Clothing">Clothing</option>
+                <option value="Books">Books</option>
+                <option value="Home & Garden">Home & Garden</option>
+                <option value="Sports">Sports</option>
+                <option value="Toys">Toys</option>
+                <option value="Automotive">Automotive</option>
+                <option value="Health">Health</option>
+                <option value="Beauty">Beauty</option>
+                <option value="Food">Food</option>
+            </select>
+            <span class="stats" id="productCount">Loading...</span>
+        </div>
+        
+        <div class="products-container">
+            <div id="products"></div>
+        </div>
+        
+        <div id="loading" class="loading">⏳ Loading products...</div>
+        
+        <div class="pagination">
+            <button id="prevBtn" onclick="prevPage()">← Previous</button>
+            
+            <div class="page-numbers" id="pageNumbers">
+                <button onclick="loadProducts(1)">1</button>
+            </div>
+            
+            <button id="nextBtn" onclick="nextPage()">Next →</button>
+            <span class="page-info" id="pageInfo">Page 1 of 1</span>
+        </div>
+    </div>
+
+    <script>
+        let currentPage = 1;
+        let totalPages = 1;
+        let currentCategory = '';
+
+        async function loadProducts(page = 1) {
+            const category = document.getElementById('categoryFilter').value;
+            const loadingDiv = document.getElementById('loading');
+            const productsDiv = document.getElementById('products');
+            
+            
+            loadingDiv.style.display = 'block';
+            productsDiv.innerHTML = '';
+            
+        
+            let url = `/api/products/?page=${page}`;
+            if (category) {
+                url += `&category=${category}`;
+            }
+            
+            try {
+                const response = await fetch(url);
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                const data = await response.json();
+                
+                // Update product count
+                const count = data.count || 0;
+                document.getElementById('productCount').textContent = 
+                    count > 0 ? `Showing ${data.results.length} of ${count} products` : 'No products found';
+                
+                // Display products
+                if (data.results && data.results.length > 0) {
+                    productsDiv.innerHTML = data.results.map((p) => `
+                        <div class="product">
+                            <strong>#${p.id} - ${p.name}</strong>
+                            <span class="badge">${p.category}</span>
+                            <div class="details">
+                                Price: <span class="price">$${parseFloat(p.price).toFixed(2)}</span> | 
+                                Created: ${new Date(p.created_at).toLocaleString()}
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    productsDiv.innerHTML = '<p style="text-align:center;color:#666;padding:40px;">No products found in this category</p>';
+                }
+                
+                // Update pagination
+                currentPage = page;
+                currentCategory = category;
+                
+                const total = data.count || 0;
+                const pageSize = 50;
+                totalPages = Math.ceil(total / pageSize) || 1;
+                
+                // Update buttons
+                document.getElementById('prevBtn').disabled = !data.previous;
+                document.getElementById('nextBtn').disabled = !data.next;
+                
+                // Update page info
+                document.getElementById('pageInfo').textContent = `Page ${page} of ${totalPages}`;
+                
+                // Update page numbers
+                updatePageNumbers(page, totalPages);
+                
+            } catch (error) {
+                console.error('Error loading products:', error);
+                productsDiv.innerHTML = `
+                    <div class="error">
+                        ❌ Error loading products. Please try again.
+                        <br><small>${error.message}</small>
+                    </div>
+                `;
+            } finally {
+                loadingDiv.style.display = 'none';
+            }
+        }
+
+        function updatePageNumbers(currentPage, totalPages) {
+            const container = document.getElementById('pageNumbers');
+            let html = '';
+            
+            // Show first page
+            html += `<button onclick="loadProducts(1)" ${currentPage === 1 ? 'class="active"' : ''}>1</button>`;
+            
+            if (currentPage > 3) {
+                html += `<span>...</span>`;
+            }
+            
+            // Show pages around current page
+            for (let i = Math.max(2, currentPage - 1); i <= Math.min(totalPages - 1, currentPage + 1); i++) {
+                if (i === 1 || i === totalPages) continue;
+                html += `<button onclick="loadProducts(${i})" ${currentPage === i ? 'class="active"' : ''}>${i}</button>`;
+            }
+            
+            if (currentPage < totalPages - 2) {
+                html += `<span>...</span>`;
+            }
+            
+            // Show last page
+            if (totalPages > 1) {
+                html += `<button onclick="loadProducts(${totalPages})" ${currentPage === totalPages ? 'class="active"' : ''}>${totalPages}</button>`;
+            }
+            
+            container.innerHTML = html;
+        }
+
+        function nextPage() {
+            if (currentPage < totalPages) {
+                loadProducts(currentPage + 1);
+            }
+        }
+
+        function prevPage() {
+            if (currentPage > 1) {
+                loadProducts(currentPage - 1);
+            }
+        }
+
+        
+        loadProducts(1);
+    </script>
+</body>
+</html>
